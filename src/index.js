@@ -1,7 +1,7 @@
 const core = require('@actions/core')
 const github = require('@actions/github')
 const fetch = require('node-fetch')
-const semver = require('semver')
+const checkVersion = require('./check-version')
 
 const run = async () => {
   try {
@@ -18,19 +18,18 @@ const run = async () => {
     const baseBranchName = core.getInput('base-branch-name') || 'main'
 
     const url = `https://raw.githubusercontent.com/${github.context.repo.owner}/${github.context.repo.repo}/${baseBranchName}/package.json?token=${token}`
-    const mainVersion = (await fetch(url, { headers }).then(res => res.json()))
-      .version
-
-    const localVersion =
-      require(`${process.env.GITHUB_WORKSPACE}/package.json`).version
-
-    if (!semver.valid(localVersion)) {
-      core.setFailed(`Current version '${localVersion}' is invalid`)
+    const response = await fetch(url, { headers })
+    if (!response.ok) {
+      throw new Error(
+        `Could not read package.json from '${baseBranchName}' (HTTP ${response.status})`
+      )
     }
+    const { version: baseVersion } = await response.json()
+    const { version: localVersion } = require(
+      `${process.env.GITHUB_WORKSPACE}/package.json`
+    )
 
-    if (localVersion === mainVersion) {
-      core.setFailed(`Version '${localVersion}' is same as '${mainVersion}'`)
-    }
+    checkVersion(localVersion, baseVersion)
   } catch (error) {
     core.setFailed(error.message)
   }

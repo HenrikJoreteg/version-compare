@@ -1,6 +1,6 @@
-name: 'Checks that version of branch is different than base'
+name: 'Check for a version increase'
 author: '@HenrikJoreteg'
-description: 'Enforces a version is bump in the package.json'
+description: 'Require the pull request package.json version to be higher than the base branch version.'
 inputs:
   token:
     description: 'Pass in secrets.GITHUB_TOKEN if private repo'
