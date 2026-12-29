@@ -11333,6 +11333,28 @@ try {
 
 /***/ }),
 
+/***/ 841:
+/***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
+
+const semver = __nccwpck_require__(1383)
+
+module.exports = function checkVersion(version, baseVersion) {
+  if (!semver.valid(version)) {
+    throw new Error(`Current version '${version}' is invalid`)
+  }
+  if (!semver.valid(baseVersion)) {
+    throw new Error(`Base version '${baseVersion}' is invalid`)
+  }
+  if (!semver.gt(version, baseVersion)) {
+    throw new Error(
+      `Version '${version}' must be higher than base version '${baseVersion}'`
+    )
+  }
+}
+
+
+/***/ }),
+
 /***/ 2877:
 /***/ ((module) => {
 
@@ -11505,7 +11527,7 @@ var __webpack_exports__ = {};
 const core = __nccwpck_require__(2186)
 const github = __nccwpck_require__(5438)
 const fetch = __nccwpck_require__(467)
-const semver = __nccwpck_require__(1383)
+const checkVersion = __nccwpck_require__(841)
 
 const run = async () => {
   try {
@@ -11522,19 +11544,18 @@ const run = async () => {
     const baseBranchName = core.getInput('base-branch-name') || 'main'
 
     const url = `https://raw.githubusercontent.com/${github.context.repo.owner}/${github.context.repo.repo}/${baseBranchName}/package.json?token=${token}`
-    const mainVersion = (await fetch(url, { headers }).then(res => res.json()))
-      .version
-
-    const localVersion =
-      require(`${process.env.GITHUB_WORKSPACE}/package.json`).version
-
-    if (!semver.valid(localVersion)) {
-      core.setFailed(`Current version '${localVersion}' is invalid`)
+    const response = await fetch(url, { headers })
+    if (!response.ok) {
+      throw new Error(
+        `Could not read package.json from '${baseBranchName}' (HTTP ${response.status})`
+      )
     }
+    const { version: baseVersion } = await response.json()
+    const { version: localVersion } = require(
+      `${process.env.GITHUB_WORKSPACE}/package.json`
+    )
 
-    if (localVersion === mainVersion) {
-      core.setFailed(`Version '${localVersion}' is same as '${mainVersion}'`)
-    }
+    checkVersion(localVersion, baseVersion)
   } catch (error) {
     core.setFailed(error.message)
   }
