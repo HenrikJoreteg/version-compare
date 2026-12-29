@@ -20,3 +20,7 @@ jobs:
           # base-branch-name only required if not "main"
           base-branch-name: 'main'
 ```
+
+## Development
+
+Run `npm ci` and `npm test` with Node.js 22. After changing the source or dependencies, run `npm run build` and commit the generated `index.js`. GitHub runs that file directly. CI rebuilds it with esbuild and checks that it matches the committed copy.
